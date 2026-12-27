@@ -58,7 +58,7 @@
       margin-bottom: 12px;
     }
     textarea {
-      min-height: 320px;
+      min-height: 300px;
       font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
       line-height: 1.5;
       resize: vertical;
@@ -145,8 +145,12 @@
           <div class="row">
             <strong id="selectedStudentTitle">Şagird seçilməyib</strong>
             <button id="saveTeacherCodeBtn" class="success">Şagirdin kodunu yenilə</button>
+            <button id="teacherRunBtn" class="success">Run (İşlət)</button>
+            <button id="teacherClearConsoleBtn" class="secondary">Konsolu təmizlə</button>
           </div>
           <textarea id="teacherEditor" placeholder="Şagird seçin..."></textarea>
+          <h3>Nəticə / Konsol</h3>
+          <div id="teacherConsole" class="console"></div>
         </div>
       </div>
     </section>
@@ -283,6 +287,9 @@
       if (!roomSnap.exists()) {
         return alert("Səhv otaq kodu");
       }
+
+      currentRoom = code;
+      currentStudentId = `${name.toLowerCase().replace(/[^a-z0-9əüöğıçş]+/gi, "_")}_${Date.now().toString().slice(-4)}`;
       const defaultCode = `print("Salam, ${name}!")`;
 
       await set(ref(db, `rooms/${code}/students/${currentStudentId}`), {
@@ -322,13 +329,11 @@
       });
     });
 
-    document.getElementById("runCodeBtn").addEventListener("click", async () => {
-      const consoleEl = document.getElementById("studentConsole");
+    async function runPythonToConsole(codeText, consoleEl) {
       if (!pyodide) {
         consoleEl.textContent = "Python hələ yüklənir, bir az gözləyin...";
         return;
       }
-      const codeText = document.getElementById("studentEditor").value;
       try {
         pyodide.runPython(`
 import sys, io, builtins
@@ -349,38 +354,55 @@ builtins.input = _custom_input
       } catch (e) {
         consoleEl.textContent = String(e);
       }
+    }
+
+    document.getElementById("runCodeBtn").addEventListener("click", () => {
+      runPythonToConsole(
+        document.getElementById("studentEditor").value,
+        document.getElementById("studentConsole")
+      );
     });
 
     document.getElementById("clearConsoleBtn").addEventListener("click", () => {
       document.getElementById("studentConsole").textContent = "";
     });
 
+    document.getElementById("teacherRunBtn").addEventListener("click", () => {
+      runPythonToConsole(
+        document.getElementById("teacherEditor").value,
+        document.getElementById("teacherConsole")
+      );
+    });
+
+    document.getElementById("teacherClearConsoleBtn").addEventListener("click", () => {
+      document.getElementById("teacherConsole").textContent = "";
+    });
+
     document.getElementById("teacherBackBtn").addEventListener("click", () => showView(homeView));
     document.getElementById("studentBackBtn").addEventListener("click", () => showView(homeView));
-    function attachPythonAutoIndent(textarea) {
-  textarea.addEventListener("keydown", (e) => {
-    if (e.key === "Tab") {
-      e.preventDefault();
-      const s = textarea.selectionStart;
-      textarea.value = textarea.value.slice(0, s) + "    " + textarea.value.slice(textarea.selectionEnd);
-      textarea.selectionStart = textarea.selectionEnd = s + 4;
-      textarea.dispatchEvent(new Event("input"));
-    } else if (e.key === "Enter") {
-      e.preventDefault();
-      const s = textarea.selectionStart;
-      const line = textarea.value.slice(textarea.value.lastIndexOf("\n", s - 1) + 1, s);
-      const indent = (line.match(/^[ \t]*/) || [""])[0] + (/:\s*$/.test(line) ? "    " : "");
-      textarea.value = textarea.value.slice(0, s) + "\n" + indent + textarea.value.slice(textarea.selectionEnd);
-      textarea.selectionStart = textarea.selectionEnd = s + 1 + indent.length;
-      textarea.dispatchEvent(new Event("input"));
-    }
-  });
-}
 
-attachPythonAutoIndent(document.getElementById("studentEditor"));
-attachPythonAutoIndent(document.getElementById("teacherEditor"));
+    function attachPythonAutoIndent(textarea) {
+      textarea.addEventListener("keydown", (e) => {
+        if (e.key === "Tab") {
+          e.preventDefault();
+          const s = textarea.selectionStart;
+          textarea.value = textarea.value.slice(0, s) + "    " + textarea.value.slice(textarea.selectionEnd);
+          textarea.selectionStart = textarea.selectionEnd = s + 4;
+          textarea.dispatchEvent(new Event("input"));
+        } else if (e.key === "Enter") {
+          e.preventDefault();
+          const s = textarea.selectionStart;
+          const line = textarea.value.slice(textarea.value.lastIndexOf("\n", s - 1) + 1, s);
+          const indent = (line.match(/^[ \t]*/) || [""])[0] + (/:\s*$/.test(line) ? "    " : "");
+          textarea.value = textarea.value.slice(0, s) + "\n" + indent + textarea.value.slice(textarea.selectionEnd);
+          textarea.selectionStart = textarea.selectionEnd = s + 1 + indent.length;
+          textarea.dispatchEvent(new Event("input"));
+        }
+      });
+    }
+
+    attachPythonAutoIndent(document.getElementById("studentEditor"));
+    attachPythonAutoIndent(document.getElementById("teacherEditor"));
   </script>
 </body>
 </html>
-
-

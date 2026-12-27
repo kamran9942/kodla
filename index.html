@@ -171,7 +171,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
-    import { getDatabase, ref, set, onValue, update } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
+    import { getDatabase, ref, get, set, onValue, update } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
     const FIREBASE_CONFIG = {
       apiKey: "AIzaSyDvrm4Fb5itloci-HeZE-7wtNqAPPq0dJ8",
@@ -279,8 +279,10 @@
       const name = document.getElementById("joinNameInput").value.trim();
       if (!code || !name) return alert("Otaq kodunu və adınızı yazın.");
 
-      currentRoom = code;
-      currentStudentId = `${name.toLowerCase().replace(/[^a-z0-9əüöğıçş]+/gi, "_")}_${Date.now().toString().slice(-4)}`;
+      const roomSnap = await get(ref(db, `rooms/${code}`));
+      if (!roomSnap.exists()) {
+        return alert("Səhv otaq kodu");
+      }
       const defaultCode = `print("Salam, ${name}!")`;
 
       await set(ref(db, `rooms/${code}/students/${currentStudentId}`), {

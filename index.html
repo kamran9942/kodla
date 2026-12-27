@@ -1,1034 +1,358 @@
 <!DOCTYPE html>
-<html lang="az" class="dark">
+<html lang="az">
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>kodla.ripschool.az — Canlı Python Sinfi</title>
-  <!-- Tailwind CSS -->
-  <script src="https://cdn.tailwindcss.com"></script>
-  <!-- Google Fonts: Inter & JetBrains Mono -->
-  <link rel="preconnect" href="https://fonts.googleapis.com" />
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=JetBrains+Mono:wght@400;500;600&display=swap" rel="stylesheet" />
-  <!-- Pyodide CDN -->
-  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.2/full/pyodide.js"></script>
-
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          fontFamily: {
-            sans: ['Inter', 'sans-serif'],
-            mono: ['JetBrains Mono', 'monospace'],
-          },
-          colors: {
-            ide: {
-              bg: '#181a1f',
-              surface: '#21252b',
-              panel: '#282c34',
-              border: '#323842',
-              text: '#abb2bf',
-              bright: '#e6efff',
-              accent: '#61afef',
-              green: '#98c379',
-              yellow: '#e5c07b',
-              red: '#e06c75',
-              purple: '#c678dd',
-            },
-          },
-        },
-      },
-    };
-  </script>
-
+  <title>kodla.ripschool.az — Python Canlı Sinif</title>
+  <script src="https://cdn.jsdelivr.net/pyodide/v0.26.4/full/pyodide.js"></script>
   <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #121a30;
+      --panel-2: #182340;
+      --border: #2a3a63;
+      --text: #e8eefc;
+      --muted: #9fb0d6;
+      --accent: #3b82f6;
+      --accent-2: #10b981;
+    }
     * { box-sizing: border-box; }
     body {
-      background-color: #181a1f;
-      color: #abb2bf;
-      font-family: 'Inter', sans-serif;
       margin: 0;
-      overflow-x: hidden;
+      font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
+      background: var(--bg);
+      color: var(--text);
+      min-height: 100vh;
     }
-    /* Custom scrollbar for IDE feel */
-    ::-webkit-scrollbar { width: 8px; height: 8px; }
-    ::-webkit-scrollbar-track { background: #1e2227; }
-    ::-webkit-scrollbar-thumb { background: #3e4451; border-radius: 4px; }
-    ::-webkit-scrollbar-thumb:hover { background: #4f5666; }
-
-    .code-editor {
-      font-family: 'JetBrains Mono', monospace;
-      tab-size: 4;
-      -moz-tab-size: 4;
-      line-height: 1.6;
-      resize: none;
+    header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 14px 24px;
+      border-bottom: 1px solid var(--border);
+      background: rgba(18, 26, 48, 0.9);
+      position: sticky;
+      top: 0;
+      z-index: 10;
     }
-    .code-editor:focus { outline: none; }
-
-    .line-numbers {
-      font-family: 'JetBrains Mono', monospace;
-      line-height: 1.6;
-      user-select: none;
+    .brand { font-weight: 700; font-size: 18px; }
+    .brand span { color: var(--accent); }
+    .status { font-size: 13px; color: var(--muted); }
+    .container { max-width: 1200px; margin: 0 auto; padding: 28px 20px; }
+    .cards { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 20px; }
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 14px;
+      padding: 24px;
     }
+    .card h2 { margin-top: 0; }
+    input, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 11px 12px;
+      font-size: 14px;
+      margin-bottom: 12px;
+    }
+    textarea {
+      min-height: 320px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      line-height: 1.5;
+      resize: vertical;
+    }
+    button {
+      background: var(--accent);
+      color: #fff;
+      border: none;
+      border-radius: 10px;
+      padding: 11px 16px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    button.secondary { background: var(--panel-2); border: 1px solid var(--border); }
+    button.success { background: var(--accent-2); }
+    .hidden { display: none; }
+    .teacher-grid { display: grid; grid-template-columns: 280px 1fr; gap: 20px; }
+    .student-item {
+      padding: 12px;
+      border-radius: 10px;
+      border: 1px solid var(--border);
+      margin-bottom: 8px;
+      cursor: pointer;
+      background: var(--panel-2);
+    }
+    .student-item.active { border-color: var(--accent); outline: 1px solid var(--accent); }
+    .console {
+      background: #060913;
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 14px;
+      min-height: 140px;
+      white-space: pre-wrap;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+      color: #a7f3d0;
+    }
+    .room-badge {
+      display: inline-block;
+      padding: 6px 12px;
+      border-radius: 8px;
+      background: var(--panel-2);
+      border: 1px solid var(--border);
+      font-weight: 700;
+      letter-spacing: 2px;
+    }
+    .row { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin-bottom: 12px; }
+    @media (max-width: 820px) { .teacher-grid { grid-template-columns: 1fr; } }
   </style>
 </head>
-<body class="min-h-screen flex flex-col bg-ide-bg text-ide-text antialiased">
+<body>
+  <header>
+    <div class="brand">kodla<span>.ripschool.az</span></div>
+    <div class="status" id="pyStatus">Python mühiti hazırlanır...</div>
+  </header>
 
-  <!-- Toast Bildiriş Sistemi -->
-  <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 pointer-events-none"></div>
-
-  <!-- Xüsusi Modal: Otağa daxil ol -->
-  <div id="join-modal" class="fixed inset-0 z-40 hidden items-center justify-center bg-black/70 backdrop-blur-sm p-4">
-    <div class="w-full max-w-md rounded-2xl bg-ide-surface border border-ide-border shadow-2xl p-6 sm:p-8">
-      <div class="flex items-center justify-between mb-6">
-        <div>
-          <h2 class="text-xl font-bold text-ide-bright">Otağa daxil ol</h2>
-          <p class="text-sm text-ide-text mt-1">Müəllimdən aldığınız 6 simvollu kodu yazın.</p>
-        </div>
-        <button id="close-join-modal" class="p-2 rounded-lg hover:bg-ide-panel text-ide-text hover:text-ide-bright transition" aria-label="Bağla">
-          <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12"/>
-          </svg>
-        </button>
+  <main class="container">
+    <section id="homeView" class="cards">
+      <div class="card">
+        <h2>Otaq yarat</h2>
+        <p style="color:var(--muted)">Müəllim üçün. 6 simvollu otaq kodu yaradın, qoşulan şagirdlərin Python kodlarını canlı izləyin və redaktə edin.</p>
+        <button id="createRoomBtn">Otaq yarat</button>
       </div>
-
-      <form id="join-form" class="space-y-4">
-        <div>
-          <label for="input-room-code" class="block text-sm font-medium text-ide-bright mb-1.5">Otaq kodu</label>
-          <input
-            id="input-room-code"
-            type="text"
-            maxlength="6"
-            placeholder="Məs: A7K9M2"
-            autocomplete="off"
-            required
-            class="w-full px-4 py-3 rounded-xl bg-ide-bg border border-ide-border text-ide-bright font-mono text-lg tracking-widest uppercase placeholder:normal-case placeholder:tracking-normal placeholder:text-gray-500 focus:outline-none focus:border-ide-accent transition"
-          />
-        </div>
-        <div>
-          <label for="input-student-name" class="block text-sm font-medium text-ide-bright mb-1.5">Adınız və soyadınız</label>
-          <input
-            id="input-student-name"
-            type="text"
-            maxlength="40"
-            placeholder="Məs: Əli Məmmədov"
-            autocomplete="off"
-            required
-            class="w-full px-4 py-3 rounded-xl bg-ide-bg border border-ide-border text-ide-bright text-base placeholder:text-gray-500 focus:outline-none focus:border-ide-accent transition"
-          />
-        </div>
-        <p id="join-error" class="hidden text-sm text-ide-red bg-ide-red/10 border border-ide-red/30 rounded-lg px-3 py-2"></p>
-        <button
-          id="btn-join-submit"
-          type="submit"
-          class="w-full py-3.5 rounded-xl bg-ide-accent hover:bg-blue-400 text-ide-bg font-bold text-base transition shadow-lg shadow-blue-500/20 flex items-center justify-center gap-2"
-        >
-          <span>Otağa qoşul</span>
-          <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.5" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
-          </svg>
-        </button>
-      </form>
-    </div>
-  </div>
-
-  <!-- Xüsusi Modal: Python input() üçün -->
-  <div id="py-input-modal" class="fixed inset-0 z-50 hidden items-center justify-center bg-black/75 backdrop-blur-sm p-4">
-    <div class="w-full max-w-md rounded-2xl bg-ide-surface border border-ide-border shadow-2xl p-6">
-      <div class="flex items-center gap-2 mb-3">
-        <span class="w-2.5 h-2.5 rounded-full bg-ide-yellow"></span>
-        <h3 class="text-base font-semibold text-ide-bright">Python giriş sorğusu (input)</h3>
+      <div class="card">
+        <h2>Otağa daxil ol</h2>
+        <p style="color:var(--muted)">Şagird üçün. Müəllimin verdiyi otaq kodunu və adınızı yazaraq sinfə qoşulun.</p>
+        <input id="joinCodeInput" placeholder="Otaq kodu (məs: A1B2C3)" maxlength="6" style="text-transform:uppercase" />
+        <input id="joinNameInput" placeholder="Ad və soyadınız" />
+        <button id="joinRoomBtn" class="success">Otağa daxil ol</button>
       </div>
-      <p id="py-input-prompt" class="text-sm text-ide-text mb-4 font-mono bg-ide-bg px-3 py-2 rounded-lg border border-ide-border"></p>
-      <input
-        id="py-input-field"
-        type="text"
-        class="w-full px-4 py-2.5 rounded-xl bg-ide-bg border border-ide-border text-ide-bright font-mono focus:outline-none focus:border-ide-accent mb-4"
-        placeholder="Dəyəri daxil edin..."
-      />
-      <div class="flex justify-end gap-2">
-        <button id="py-input-ok" class="px-5 py-2 rounded-lg bg-ide-green text-ide-bg font-semibold text-sm hover:opacity-90 transition">
-          Təsdiqlə
-        </button>
-      </div>
-    </div>
-  </div>
+    </section>
 
-  <!-- ========================================================= -->
-  <!-- 1) ƏSAS SƏHİFƏ (ENTRY SCREEN)                             -->
-  <!-- ========================================================= -->
-  <section id="view-entry" class="flex-1 flex flex-col">
-    <!-- Header -->
-    <header class="w-full border-b border-ide-border bg-ide-surface/80 backdrop-blur-md">
-      <div class="max-w-6xl mx-auto px-4 sm:px-6 h-16 flex items-center justify-between">
-        <div class="flex items-center gap-3">
-          <div class="w-9 h-9 rounded-xl bg-gradient-to-br from-ide-accent to-ide-purple flex items-center justify-center shadow-lg">
-            <span class="font-mono font-bold text-ide-bg text-sm">&lt;/&gt;</span>
+    <section id="teacherView" class="hidden">
+      <div class="row">
+        <span>Otaq kodu:</span>
+        <span class="room-badge" id="teacherRoomCode">------</span>
+        <button class="secondary" id="teacherBackBtn">Çıxış</button>
+      </div>
+      <div class="teacher-grid">
+        <div class="card">
+          <h3>Şagirdlər</h3>
+          <div id="studentList"></div>
+        </div>
+        <div class="card">
+          <div class="row">
+            <strong id="selectedStudentTitle">Şagird seçilməyib</strong>
+            <button id="saveTeacherCodeBtn" class="success">Şagirdin kodunu yenilə</button>
           </div>
-          <div>
-            <div class="font-bold text-ide-bright tracking-tight leading-none text-base">kodla.ripschool.az</div>
-            <div class="text-[11px] text-ide-text mt-0.5">İnformatika və Python Canlı Sinfi</div>
-          </div>
-        </div>
-        <div id="pyodide-badge-entry" class="flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-full bg-ide-panel border border-ide-border text-ide-yellow">
-          <span class="w-2 h-2 rounded-full bg-ide-yellow animate-pulse"></span>
-          <span>Python mühiti yüklənir...</span>
+          <textarea id="teacherEditor" placeholder="Şagird seçin..."></textarea>
         </div>
       </div>
-    </header>
+    </section>
 
-    <!-- Main Hero -->
-    <main class="flex-1 flex items-center justify-center px-4 py-12">
-      <div class="w-full max-w-4xl">
-        <div class="text-center mb-10 sm:mb-12">
-          <span class="inline-flex items-center gap-2 px-3.5 py-1 rounded-full bg-ide-accent/10 border border-ide-accent/30 text-ide-accent text-xs font-semibold mb-4">
-            Real vaxtda kod yazma və yoxlama platforması
-          </span>
-          <h1 class="text-3xl sm:text-5xl font-extrabold text-ide-bright tracking-tight mb-4">
-            Python dərsləri üçün<br class="hidden sm:block" />
-            <span class="text-transparent bg-clip-text bg-gradient-to-r from-ide-accent via-ide-purple to-ide-green">canlı sinif mühiti</span>
-          </h1>
-          <p class="text-ide-text text-base sm:text-lg max-w-2xl mx-auto">
-            Heç bir proqram quraşdırmadan brauzerdə Python kodu yazın, işlədin və müəllimlə şagird arasında canlı paylaşın.
-          </p>
-        </div>
-
-        <!-- 2 Primary Action Cards -->
-        <div class="grid grid-cols-1 md:grid-cols-2 gap-6 max-w-3xl mx-auto">
-          <!-- Müəllim kartı -->
-          <button
-            id="btn-create-room"
-            class="group text-left p-7 rounded-2xl bg-ide-surface border border-ide-border hover:border-ide-accent/70 transition-all duration-200 hover:-translate-y-1 shadow-xl hover:shadow-blue-500/10 flex flex-col justify-between"
-          >
-            <div>
-              <div class="w-12 h-12 rounded-xl bg-ide-accent/15 text-ide-accent flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M12 4v16m8-8H4"/>
-                </svg>
-              </div>
-              <h2 class="text-2xl font-bold text-ide-bright mb-2">Otaq yarat</h2>
-              <p class="text-sm text-ide-text leading-relaxed">
-                Müəllim üçün. Yeni sinif otağı açın, 6 simvollu kodu şagirdlərlə paylaşın və onların Python kodlarını canlı izləyib redaktə edin.
-              </p>
-            </div>
-            <div class="mt-6 inline-flex items-center gap-2 text-ide-accent font-semibold text-sm">
-              <span>Müəllim panelinə keç</span>
-              <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
-              </svg>
-            </div>
-          </button>
-
-          <!-- Şagird kartı -->
-          <button
-            id="btn-open-join"
-            class="group text-left p-7 rounded-2xl bg-ide-surface border border-ide-border hover:border-ide-green/70 transition-all duration-200 hover:-translate-y-1 shadow-xl hover:shadow-green-500/10 flex flex-col justify-between"
-          >
-            <div>
-              <div class="w-12 h-12 rounded-xl bg-ide-green/15 text-ide-green flex items-center justify-center mb-5 group-hover:scale-110 transition-transform">
-                <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 16l-4-4m0 0l4-4m-4 4h14m-5 4v1a3 3 0 01-3 3H6a3 3 0 01-3-3V7a3 3 0 013-3h7a3 3 0 013 3v1"/>
-                </svg>
-              </div>
-              <h2 class="text-2xl font-bold text-ide-bright mb-2">Otağa daxil ol</h2>
-              <p class="text-sm text-ide-text leading-relaxed">
-                Şagird üçün. Otaq kodu və adınızla qoşulun, Python məsələlərini brauzerdə həll edib birbaşa işlədin.
-              </p>
-            </div>
-            <div class="mt-6 inline-flex items-center gap-2 text-ide-green font-semibold text-sm">
-              <span>Kodla qoşul</span>
-              <svg class="w-4 h-4 group-hover:translate-x-1 transition-transform" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 7l5 5m0 0l-5 5m5-5H6"/>
-              </svg>
-            </div>
-          </button>
-        </div>
+    <section id="studentView" class="hidden">
+      <div class="row">
+        <span>Otaq: <strong class="room-badge" id="studentRoomCode">------</strong></span>
+        <span id="studentNameBadge"></span>
+        <button class="secondary" id="studentBackBtn">Çıxış</button>
       </div>
-    </main>
-
-    <footer class="py-4 text-center text-xs text-gray-500 border-t border-ide-border/60">
-      © 2026 ripschool.az — kodla.ripschool.az
-    </footer>
-  </section>
-
-  <!-- ========================================================= -->
-  <!-- 2) MÜƏLLİM SƏHİFƏSİ (TEACHER DASHBOARD)                   -->
-  <!-- ========================================================= -->
-  <section id="view-teacher" class="hidden flex-1 flex-col h-screen overflow-hidden">
-    <!-- Top Bar -->
-    <header class="h-16 shrink-0 bg-ide-surface border-b border-ide-border px-4 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-ide-accent to-ide-purple flex items-center justify-center shrink-0">
-          <span class="font-mono font-bold text-ide-bg text-xs">&lt;/&gt;</span>
+      <div class="card">
+        <div class="row">
+          <button id="runCodeBtn" class="success">Run (İşlət)</button>
+          <button id="clearConsoleBtn" class="secondary">Konsolu təmizlə</button>
         </div>
-        <div class="hidden sm:block">
-          <div class="font-bold text-ide-bright text-sm leading-none">kodla.ripschool.az</div>
-          <div class="text-[11px] text-ide-accent mt-0.5 font-medium">Müəllim paneli</div>
-        </div>
-        <div class="h-6 w-px bg-ide-border mx-1 hidden sm:block"></div>
-        <!-- Room Code Display -->
-        <div class="flex items-center gap-2 bg-ide-bg border border-ide-border rounded-xl px-3 py-1.5">
-          <span class="text-xs text-ide-text hidden md:inline">Otaq kodu:</span>
-          <span id="teacher-room-code" class="font-mono font-bold text-ide-yellow tracking-widest text-base">------</span>
-          <button id="btn-copy-room" class="ml-1 px-2.5 py-1 rounded-lg bg-ide-panel hover:bg-ide-accent hover:text-ide-bg text-xs font-semibold text-ide-bright transition">
-            Kopyala
-          </button>
-        </div>
+        <textarea id="studentEditor">print("Salam, ripschool.az!")</textarea>
+        <h3>Nəticə / Konsol</h3>
+        <div id="studentConsole" class="console"></div>
       </div>
+    </section>
+  </main>
 
-      <div class="flex items-center gap-3 shrink-0">
-        <div class="hidden md:flex items-center gap-2 px-3 py-1.5 rounded-lg bg-ide-panel border border-ide-border text-xs">
-          <span class="w-2 h-2 rounded-full bg-ide-green"></span>
-          <span class="text-ide-bright font-semibold" id="teacher-student-count">0</span>
-          <span class="text-ide-text">şagird</span>
-        </div>
-        <button id="btn-teacher-logout" class="px-3.5 py-1.5 rounded-lg bg-ide-red/15 hover:bg-ide-red text-ide-red hover:text-white border border-ide-red/30 text-xs font-semibold transition">
-          Çıxış
-        </button>
-      </div>
-    </header>
-
-    <!-- Body -->
-    <div class="flex-1 flex flex-col md:flex-row min-h-0 overflow-hidden">
-      <!-- Left Sidebar: Students List -->
-      <aside class="w-full md:w-64 lg:w-72 shrink-0 bg-ide-surface border-b md:border-b-0 md:border-r border-ide-border flex flex-col max-h-48 md:max-h-full">
-        <div class="px-4 py-3 border-b border-ide-border flex items-center justify-between">
-          <h3 class="text-xs font-bold uppercase tracking-wider text-ide-text">Qoşulan şagirdlər</h3>
-          <span id="teacher-student-count-badge" class="md:hidden text-xs font-bold text-ide-green">0</span>
-        </div>
-        <div id="teacher-student-list" class="flex-1 overflow-y-auto p-2 space-y-1">
-          <div class="text-xs text-gray-500 text-center py-6 px-3">
-            Hələ heç bir şagird qoşulmayıb. Otaq kodunu şagirdlərlə paylaşın.
-          </div>
-        </div>
-      </aside>
-
-      <!-- Main Area -->
-      <main class="flex-1 flex flex-col min-w-0 min-h-0 bg-ide-bg">
-        <!-- Empty State when no student selected -->
-        <div id="teacher-empty-state" class="flex-1 flex items-center justify-center p-6 text-center">
-          <div class="max-w-sm">
-            <div class="w-14 h-14 mx-auto mb-4 rounded-2xl bg-ide-surface border border-ide-border flex items-center justify-center text-ide-accent">
-              <svg class="w-7 h-7" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="1.8" d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0z"/>
-              </svg>
-            </div>
-            <h3 class="text-base font-semibold text-ide-bright mb-1">Şagird seçilməyib</h3>
-            <p class="text-sm text-ide-text">İzləmək və ya redaktə etmək üçün sol tərəfdən şagird seçin.</p>
-          </div>
-        </div>
-
-        <!-- Active Editor for selected student -->
-        <div id="teacher-editor-area" class="hidden flex-1 flex-col min-h-0">
-          <!-- Toolbar -->
-          <div class="h-12 shrink-0 bg-ide-panel border-b border-ide-border px-4 flex items-center justify-between gap-2">
-            <div class="flex items-center gap-2 min-w-0">
-              <span class="w-2.5 h-2.5 rounded-full bg-ide-green shrink-0"></span>
-              <span id="teacher-selected-name" class="text-sm font-semibold text-ide-bright truncate">Şagird</span>
-              <span id="teacher-sync-status" class="hidden sm:inline text-[11px] px-2 py-0.5 rounded bg-ide-bg text-ide-green border border-ide-green/30">Canlı</span>
-            </div>
-            <div class="flex items-center gap-2 shrink-0">
-              <button id="btn-teacher-save" class="px-3.5 py-1.5 rounded-lg bg-ide-accent hover:bg-blue-400 text-ide-bg text-xs font-bold transition flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
-                  <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2.2" d="M5 13l4 4L19 7"/>
-                </svg>
-                <span>Şagirdə göndər</span>
-              </button>
-              <button id="btn-teacher-run" class="px-3.5 py-1.5 rounded-lg bg-ide-green hover:opacity-90 text-ide-bg text-xs font-bold transition flex items-center gap-1.5">
-                <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
-                  <path d="M8 5v14l11-7z"/>
-                </svg>
-                <span>İşlət</span>
-              </button>
-            </div>
-          </div>
-
-          <!-- Split Editor + Console -->
-          <div class="flex-1 flex flex-col min-h-0">
-            <div class="flex-1 flex min-h-0 bg-ide-bg border-b border-ide-border overflow-hidden">
-              <div id="teacher-line-numbers" class="line-numbers w-12 py-3 px-2 text-right text-xs text-gray-600 bg-ide-surface/50 border-r border-ide-border/60 overflow-hidden shrink-0">1</div>
-              <textarea
-                id="teacher-code-editor"
-                spellcheck="false"
-                class="code-editor flex-1 w-full h-full p-3 bg-ide-bg text-ide-bright text-sm overflow-auto"
-                placeholder="# Şagirdin Python kodu burada görünəcək..."
-              ></textarea>
-            </div>
-
-            <!-- Output Console -->
-            <div class="h-44 sm:h-52 shrink-0 flex flex-col bg-ide-surface">
-              <div class="px-4 py-1.5 border-b border-ide-border flex items-center justify-between bg-ide-panel/60">
-                <span class="text-xs font-semibold text-ide-text uppercase tracking-wider">Konsol (Nəticə)</span>
-                <button id="btn-teacher-clear" class="text-[11px] text-ide-text hover:text-ide-bright transition">Təmizlə</button>
-              </div>
-              <pre id="teacher-console" class="flex-1 p-3 font-mono text-xs sm:text-sm text-ide-bright overflow-auto whitespace-pre-wrap"></pre>
-            </div>
-          </div>
-        </div>
-      </main>
-    </div>
-  </section>
-
-  <!-- ========================================================= -->
-  <!-- 3) ŞAGİRD SƏHİFƏSİ (STUDENT WORKSPACE)                    -->
-  <!-- ========================================================= -->
-  <section id="view-student" class="hidden flex-1 flex-col h-screen overflow-hidden">
-    <!-- Top Bar -->
-    <header class="h-16 shrink-0 bg-ide-surface border-b border-ide-border px-4 flex items-center justify-between gap-4">
-      <div class="flex items-center gap-3 min-w-0">
-        <div class="w-8 h-8 rounded-lg bg-gradient-to-br from-ide-green to-ide-accent flex items-center justify-center shrink-0">
-          <span class="font-mono font-bold text-ide-bg text-xs">&lt;/&gt;</span>
-        </div>
-        <div class="min-w-0">
-          <div class="flex items-center gap-2">
-            <span id="student-display-name" class="font-bold text-ide-bright text-sm truncate">Şagird</span>
-            <span class="text-[11px] px-2 py-0.5 rounded bg-ide-panel border border-ide-border font-mono text-ide-yellow" id="student-room-code">------</span>
-          </div>
-          <div class="flex items-center gap-1.5 text-[11px] text-ide-green mt-0.5">
-            <span class="w-1.5 h-1.5 rounded-full bg-ide-green"></span>
-            <span id="student-sync-label">Otağa qoşulub</span>
-          </div>
-        </div>
-      </div>
-
-      <div class="flex items-center gap-2 shrink-0">
-        <div id="pyodide-badge-student" class="hidden sm:flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-ide-panel border border-ide-border text-ide-yellow">
-          <span>Python yüklənir...</span>
-        </div>
-        <button id="btn-student-logout" class="px-3.5 py-1.5 rounded-lg bg-ide-red/15 hover:bg-ide-red text-ide-red hover:text-white border border-ide-red/30 text-xs font-semibold transition">
-          Çıxış
-        </button>
-      </div>
-    </header>
-
-    <!-- Main Workspace -->
-    <main class="flex-1 flex flex-col min-h-0">
-      <!-- Editor Toolbar -->
-      <div class="h-12 shrink-0 bg-ide-panel border-b border-ide-border px-4 flex items-center justify-between gap-2">
-        <div class="flex items-center gap-2 text-xs text-ide-text">
-          <span class="font-mono text-ide-accent font-semibold">main.py</span>
-          <span class="hidden sm:inline text-gray-500">• İşlətmək üçün Ctrl + Enter</span>
-        </div>
-        <div class="flex items-center gap-2">
-          <button id="btn-student-clear" class="px-3 py-1.5 rounded-lg bg-ide-surface hover:bg-ide-border text-ide-text hover:text-ide-bright border border-ide-border text-xs font-semibold transition">
-            Təmizlə
-          </button>
-          <button id="btn-student-run" class="px-4 py-1.5 rounded-lg bg-ide-green hover:opacity-90 text-ide-bg text-xs font-bold transition shadow-md flex items-center gap-1.5">
-            <svg class="w-3.5 h-3.5" fill="currentColor" viewBox="0 0 24 24">
-              <path d="M8 5v14l11-7z"/>
-            </svg>
-            <span>İşlət (Run)</span>
-          </button>
-        </div>
-      </div>
-
-      <!-- Editor + Console Split -->
-      <div class="flex-1 flex flex-col lg:flex-row min-h-0">
-        <!-- Code Editor -->
-        <div class="flex-1 flex min-h-0 bg-ide-bg border-b lg:border-b-0 lg:border-r border-ide-border overflow-hidden">
-          <div id="student-line-numbers" class="line-numbers w-12 py-3 px-2 text-right text-xs text-gray-600 bg-ide-surface/50 border-r border-ide-border/60 overflow-hidden shrink-0">1</div>
-          <textarea
-            id="student-code-editor"
-            spellcheck="false"
-            class="code-editor flex-1 w-full h-full p-3 bg-ide-bg text-ide-bright text-sm overflow-auto"
-          ># Python kodunuzu bura yazın
-ad = input("Adınız nədir? ")
-print(f"Salam, {ad}! kodla.ripschool.az-a xoş gəldiniz.")
-</textarea>
-        </div>
-
-        <!-- Output Console -->
-        <div class="h-48 lg:h-full lg:w-[38%] shrink-0 flex flex-col bg-ide-surface">
-          <div class="px-4 py-2 border-b border-ide-border flex items-center justify-between bg-ide-panel/60">
-            <span class="text-xs font-semibold text-ide-text uppercase tracking-wider">Konsol (Nəticə)</span>
-            <span id="student-run-status" class="text-[11px] text-gray-400">Hazır</span>
-          </div>
-          <pre id="student-console" class="flex-1 p-3.5 font-mono text-xs sm:text-sm text-ide-bright overflow-auto whitespace-pre-wrap"></pre>
-        </div>
-      </div>
-    </main>
-  </section>
-
-  <!-- Firebase + App Logic -->
   <script type="module">
-    import { initializeApp } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-app.js";
-    import { getAuth, signInAnonymously, signInWithCustomToken } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-auth.js";
-    import {
-      getFirestore,
-      doc,
-      setDoc,
-      getDoc,
-      updateDoc,
-      onSnapshot,
-      collection
-    } from "https://www.gstatic.com/firebasejs/11.6.1/firebase-firestore.js";
+    import { initializeApp } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-app.js";
+    import { getDatabase, ref, set, onValue, update } from "https://www.gstatic.com/firebasejs/10.14.1/firebase-database.js";
 
-    // =========================================================================
-    // GLOBAL STATE & CONFIG
-    // =========================================================================
-    const appId = typeof __app_id !== 'undefined' ? __app_id : 'kodla-ripschool-az';
-    let db = null;
-    let auth = null;
-    let currentUser = null;
-    let firebaseReady = false;
+    const FIREBASE_CONFIG = {
+      apiKey: "AIzaSyDvrm4Fb5itloci-HeZE-7wtNqAPPq0dJ8",
+      authDomain: "ripschool-kodla.firebaseapp.com",
+      databaseURL: "https://ripschool-kodla-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "ripschool-kodla",
+      storageBucket: "ripschool-kodla.firebasestorage.app",
+      messagingSenderId: "758222177617",
+      appId: "1:758222177617:web:0511dc95b82685fbae7f70"
+    };
+
+    const app = initializeApp(FIREBASE_CONFIG);
+    const db = getDatabase(app);
 
     let pyodide = null;
-    let pyodideReady = false;
-
-    let role = null; // 'teacher' | 'student'
-    let roomCode = null;
-    let studentId = null;
-    let studentName = null;
+    let currentRoom = null;
+    let currentStudentId = null;
     let selectedStudentId = null;
+    let studentsCache = {};
+    let isTeacherEditing = false;
 
-    let unsubscribeStudents = null;
-    let unsubscribeSelectedStudent = null;
-    let unsubscribeStudentSelf = null;
-
-    let studentSyncTimer = null;
-    let lastTeacherUpdatedAt = 0;
-
-    // UI Elements
-    const viewEntry = document.getElementById('view-entry');
-    const viewTeacher = document.getElementById('view-teacher');
-    const viewStudent = document.getElementById('view-student');
-    const joinModal = document.getElementById('join-modal');
-    const toastContainer = document.getElementById('toast-container');
-
-    // =========================================================================
-    // UTILITIES (Toast, Room Code, Line Numbers, Tab Support, Clipboard)
-    // =========================================================================
-    function showToast(message, type = 'info') {
-      const colors = {
-        info: 'bg-ide-panel border-ide-accent/50 text-ide-bright',
-        success: 'bg-ide-green/15 border-ide-green/50 text-ide-green',
-        error: 'bg-ide-red/15 border-ide-red/50 text-ide-red',
-        warn: 'bg-ide-yellow/15 border-ide-yellow/50 text-ide-yellow',
-      };
-      const el = document.createElement('div');
-      el.className = `px-4 py-2.5 rounded-xl border shadow-xl text-sm font-medium backdrop-blur-md transition-all duration-300 ${colors[type] || colors.info}`;
-      el.textContent = message;
-      toastContainer.appendChild(el);
-      setTimeout(() => {
-        el.style.opacity = '0';
-        el.style.transform = 'translateY(-6px)';
-        setTimeout(() => el.remove(), 300);
-      }, 3000);
-    }
-
-    function generateRoomCode() {
-      const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
-      let code = '';
-      for (let i = 0; i < 6; i++) {
-        code += chars[Math.floor(Math.random() * chars.length)];
-      }
-      return code;
-    }
-
-    function showView(name) {
-      viewEntry.classList.add('hidden');
-      viewTeacher.classList.add('hidden');
-      viewStudent.classList.add('hidden');
-      if (name === 'entry') viewEntry.classList.remove('hidden');
-      if (name === 'teacher') {
-        viewTeacher.classList.remove('hidden');
-        viewTeacher.classList.add('flex');
-      }
-      if (name === 'student') {
-        viewStudent.classList.remove('hidden');
-        viewStudent.classList.add('flex');
-      }
-    }
-
-    function updateLineNumbers(textarea, lineNumbersEl) {
-      const lines = textarea.value.split('\n').length;
-      let html = '';
-      for (let i = 1; i <= lines; i++) html += i + '\n';
-      lineNumbersEl.textContent = html;
-    }
-
-    function bindEditorBehaviors(textarea, lineNumbersEl, onRun) {
-      updateLineNumbers(textarea, lineNumbersEl);
-      textarea.addEventListener('input', () => updateLineNumbers(textarea, lineNumbersEl));
-      textarea.addEventListener('scroll', () => {
-        lineNumbersEl.scrollTop = textarea.scrollTop;
+    const pyStatus = document.getElementById("pyStatus");
+    loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/" })
+      .then((instance) => {
+        pyodide = instance;
+        pyStatus.textContent = "Python hazır (Pyodide)";
+      })
+      .catch(() => {
+        pyStatus.textContent = "Python yüklənmədi";
       });
-      textarea.addEventListener('keydown', (e) => {
-        if (e.key === 'Tab') {
-          e.preventDefault();
-          const start = textarea.selectionStart;
-          const end = textarea.selectionEnd;
-          textarea.value = textarea.value.substring(0, start) + '    ' + textarea.value.substring(end);
-          textarea.selectionStart = textarea.selectionEnd = start + 4;
-          updateLineNumbers(textarea, lineNumbersEl);
-          textarea.dispatchEvent(new Event('input'));
-        }
-        if ((e.ctrlKey || e.metaKey) && e.key === 'Enter') {
-          e.preventDefault();
-          if (typeof onRun === 'function') onRun();
-        }
+
+    const homeView = document.getElementById("homeView");
+    const teacherView = document.getElementById("teacherView");
+    const studentView = document.getElementById("studentView");
+
+    function showView(view) {
+      homeView.classList.add("hidden");
+      teacherView.classList.add("hidden");
+      studentView.classList.add("hidden");
+      view.classList.remove("hidden");
+    }
+
+    function makeCode() {
+      const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
+      return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
+    }
+
+    document.getElementById("createRoomBtn").addEventListener("click", async () => {
+      const code = makeCode();
+      currentRoom = code;
+      await set(ref(db, `rooms/${code}`), { createdAt: Date.now(), students: {} });
+      document.getElementById("teacherRoomCode").textContent = code;
+      showView(teacherView);
+
+      onValue(ref(db, `rooms/${code}/students`), (snap) => {
+        studentsCache = snap.val() || {};
+        renderStudentList();
       });
-    }
+    });
 
-    function copyText(text) {
-      const ta = document.createElement('textarea');
-      ta.value = text;
-      ta.style.position = 'fixed';
-      ta.style.left = '-9999px';
-      document.body.appendChild(ta);
-      ta.select();
-      try {
-        document.execCommand('copy');
-        showToast('Otaq kodu kopyalandı: ' + text, 'success');
-      } catch (err) {
-        showToast('Kopyalama alınmadı.', 'error');
+    function renderStudentList() {
+      const listEl = document.getElementById("studentList");
+      listEl.innerHTML = "";
+      const entries = Object.entries(studentsCache);
+      if (!entries.length) {
+        listEl.innerHTML = `<p style="color:var(--muted)">Hələ şagird qoşulmayıb.</p>`;
+        return;
       }
-      document.body.removeChild(ta);
-    }
-
-    // Custom non-blocking modal for Python input()
-    function askPythonInput(promptText) {
-      return new Promise((resolve) => {
-        const modal = document.getElementById('py-input-modal');
-        const promptEl = document.getElementById('py-input-prompt');
-        const field = document.getElementById('py-input-field');
-        const okBtn = document.getElementById('py-input-ok');
-
-        promptEl.textContent = promptText || 'Daxil edin:';
-        field.value = '';
-        modal.classList.remove('hidden');
-        modal.classList.add('flex');
-        setTimeout(() => field.focus(), 50);
-
-        const done = () => {
-          const val = field.value;
-          modal.classList.add('hidden');
-          modal.classList.remove('flex');
-          okBtn.removeEventListener('click', done);
-          field.removeEventListener('keydown', onKey);
-          resolve(val);
+      entries.forEach(([id, data]) => {
+        const div = document.createElement("div");
+        div.className = "student-item" + (id === selectedStudentId ? " active" : "");
+        div.textContent = data.name || id;
+        div.onclick = () => {
+          selectedStudentId = id;
+          isTeacherEditing = false;
+          document.getElementById("selectedStudentTitle").textContent = data.name || id;
+          document.getElementById("teacherEditor").value = data.code || "";
+          renderStudentList();
         };
-        const onKey = (e) => {
-          if (e.key === 'Enter') done();
-        };
-        okBtn.addEventListener('click', done);
-        field.addEventListener('keydown', onKey);
+        listEl.appendChild(div);
       });
-    }
 
-    // =========================================================================
-    // FIREBASE INITIALIZATION
-    // =========================================================================
-    async function initFirebase() {
-      try {
-        if (typeof __firebase_config === 'undefined') {
-          console.warn('Firebase konfiqurasiyası tapılmadı.');
-          return;
-        }
-        const firebaseConfig = JSON.parse(__firebase_config);
-        const app = initializeApp(firebaseConfig);
-        db = getFirestore(app);
-        auth = getAuth(app);
-
-        if (typeof __initial_auth_token !== 'undefined' && __initial_auth_token) {
-          const cred = await signInWithCustomToken(auth, __initial_auth_token);
-          currentUser = cred.user;
-        } else {
-          const cred = await signInAnonymously(auth);
-          currentUser = cred.user;
-        }
-        firebaseReady = true;
-      } catch (err) {
-        console.error('Firebase xətası:', err);
-        showToast('Serverlə əlaqə qurulmadı.', 'error');
+      if (selectedStudentId && studentsCache[selectedStudentId] && !isTeacherEditing) {
+        document.getElementById("teacherEditor").value = studentsCache[selectedStudentId].code || "";
       }
     }
 
-    // =========================================================================
-    // PYODIDE INITIALIZATION & EXECUTION
-    // =========================================================================
-    async function initPyodideEnv() {
-      const entryBadge = document.getElementById('pyodide-badge-entry');
-      const studentBadge = document.getElementById('pyodide-badge-student');
-      try {
-        pyodide = await loadPyodide({
-          indexURL: 'https://cdn.jsdelivr.net/pyodide/v0.26.2/full/',
-        });
-        pyodideReady = true;
-        if (entryBadge) {
-          entryBadge.className = 'flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-full bg-ide-green/10 border border-ide-green/30 text-ide-green';
-          entryBadge.innerHTML = '<span class="w-2 h-2 rounded-full bg-ide-green"></span><span>Python hazırdır</span>';
+    document.getElementById("teacherEditor").addEventListener("input", () => {
+      isTeacherEditing = true;
+    });
+
+    document.getElementById("saveTeacherCodeBtn").addEventListener("click", async () => {
+      if (!currentRoom || !selectedStudentId) return;
+      const newCode = document.getElementById("teacherEditor").value;
+      await update(ref(db, `rooms/${currentRoom}/students/${selectedStudentId}`), {
+        code: newCode,
+        updatedBy: "teacher",
+        updatedAt: Date.now()
+      });
+      isTeacherEditing = false;
+    });
+
+    document.getElementById("joinRoomBtn").addEventListener("click", async () => {
+      const code = document.getElementById("joinCodeInput").value.trim().toUpperCase();
+      const name = document.getElementById("joinNameInput").value.trim();
+      if (!code || !name) return alert("Otaq kodunu və adınızı yazın.");
+
+      currentRoom = code;
+      currentStudentId = `${name.toLowerCase().replace(/[^a-z0-9əüöğıçş]+/gi, "_")}_${Date.now().toString().slice(-4)}`;
+      const defaultCode = `print("Salam, ${name}!")`;
+
+      await set(ref(db, `rooms/${code}/students/${currentStudentId}`), {
+        name,
+        code: defaultCode,
+        updatedBy: "student",
+        updatedAt: Date.now()
+      });
+
+      document.getElementById("studentRoomCode").textContent = code;
+      document.getElementById("studentNameBadge").textContent = `Şagird: ${name}`;
+      document.getElementById("studentEditor").value = defaultCode;
+      showView(studentView);
+
+      let lastSyncedCode = defaultCode;
+      onValue(ref(db, `rooms/${code}/students/${currentStudentId}`), (snap) => {
+        const data = snap.val();
+        if (!data) return;
+        if (data.updatedBy === "teacher" && data.code !== lastSyncedCode) {
+          lastSyncedCode = data.code;
+          document.getElementById("studentEditor").value = data.code;
         }
-        if (studentBadge) {
-          studentBadge.className = 'hidden sm:flex items-center gap-1.5 text-[11px] px-2.5 py-1 rounded-full bg-ide-green/10 border border-ide-green/30 text-ide-green';
-          studentBadge.innerHTML = '<span>Python hazırdır</span>';
-        }
-      } catch (err) {
-        console.error('Pyodide yüklənmə xətası:', err);
-        if (entryBadge) {
-          entryBadge.className = 'flex items-center gap-2 text-xs font-medium px-3 py-1.5 rounded-full bg-ide-red/10 border border-ide-red/30 text-ide-red';
-          entryBadge.innerHTML = '<span>Python yüklənmədi</span>';
-        }
+      });
+
+      let debounceTimer = null;
+      document.getElementById("studentEditor").addEventListener("input", (e) => {
+        const codeText = e.target.value;
+        clearTimeout(debounceTimer);
+        debounceTimer = setTimeout(() => {
+          lastSyncedCode = codeText;
+          update(ref(db, `rooms/${code}/students/${currentStudentId}`), {
+            code: codeText,
+            updatedBy: "student",
+            updatedAt: Date.now()
+          });
+        }, 250);
+      });
+    });
+
+    document.getElementById("runCodeBtn").addEventListener("click", async () => {
+      const consoleEl = document.getElementById("studentConsole");
+      if (!pyodide) {
+        consoleEl.textContent = "Python hələ yüklənir, bir az gözləyin...";
+        return;
       }
-    }
-
-    async function runPythonCode(code, consoleEl, statusEl) {
-      if (!pyodideReady) {
-        showToast('Python mühiti hələ yüklənir, bir az gözləyin...', 'warn');
-        return '';
-      }
-      consoleEl.textContent = '';
-      if (statusEl) statusEl.textContent = 'İcra olunur...';
-
-      let outputBuffer = '';
-      const appendOut = (text, isErr = false) => {
-        outputBuffer += text;
-        const span = document.createElement('span');
-        if (isErr) span.className = 'text-ide-red';
-        span.textContent = text;
-        consoleEl.appendChild(span);
-        consoleEl.scrollTop = consoleEl.scrollHeight;
-      };
-
+      const codeText = document.getElementById("studentEditor").value;
       try {
-        pyodide.setStdout({ batched: (str) => appendOut(str + '\n', false) });
-        pyodide.setStderr({ batched: (str) => appendOut(str + '\n', true) });
-
-        // Override input() using custom modal (async-friendly wrapper)
-        window.__pyAskInput = askPythonInput;
-        await pyodide.runPythonAsync(`
-import builtins, js
-async def _async_input(prompt=""):
-    val = await js.window.__pyAskInput(str(prompt))
-    print(f"{prompt}{val}")
-    return str(val)
-builtins.input = lambda prompt="": ""
+        pyodide.runPython(`
+import sys, io
+sys.stdout = io.StringIO()
+sys.stderr = io.StringIO()
 `);
-
-        // Simple transform: replace input( with await _async_input( if present
-        const transformed = code.includes('input(')
-          ? `async def __user_main__():\n` +
-            code.split('\n').map(l => '    ' + l.replace(/\binput\s*\(/g, 'await _async_input(')).join('\n') +
-            `\nawait __user_main__()`
-          : code;
-
-        await pyodide.runPythonAsync(transformed);
-        if (statusEl) statusEl.textContent = 'Uğurla icra olundu';
-      } catch (err) {
-        appendOut('\nXəta:\n' + err.message + '\n', true);
-        if (statusEl) statusEl.textContent = 'Xəta baş verdi';
-      }
-      return outputBuffer;
-    }
-
-    // =========================================================================
-    // TEACHER FLOW
-    // =========================================================================
-    const teacherRoomCodeEl = document.getElementById('teacher-room-code');
-    const teacherStudentListEl = document.getElementById('teacher-student-list');
-    const teacherStudentCountEl = document.getElementById('teacher-student-count');
-    const teacherStudentCountBadgeEl = document.getElementById('teacher-student-count-badge');
-    const teacherEmptyState = document.getElementById('teacher-empty-state');
-    const teacherEditorArea = document.getElementById('teacher-editor-area');
-    const teacherSelectedNameEl = document.getElementById('teacher-selected-name');
-    const teacherCodeEditor = document.getElementById('teacher-code-editor');
-    const teacherLineNumbers = document.getElementById('teacher-line-numbers');
-    const teacherConsole = document.getElementById('teacher-console');
-
-    document.getElementById('btn-create-room').addEventListener('click', async () => {
-      if (!firebaseReady || !currentUser) {
-        showToast('Serverlə əlaqə hazırlanır, bir saniyə gözləyin...', 'warn');
-        return;
-      }
-      const code = generateRoomCode();
-      try {
-        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code), {
-          roomCode: code,
-          teacherId: currentUser.uid,
-          createdAt: Date.now(),
-        });
-        role = 'teacher';
-        roomCode = code;
-        teacherRoomCodeEl.textContent = code;
-        showView('teacher');
-        subscribeToStudents(code);
-        showToast(`Otaq yaradıldı: ${code}`, 'success');
-      } catch (err) {
-        console.error(err);
-        showToast('Otaq yaradılarkən xəta baş verdi.', 'error');
+        await pyodide.runPythonAsync(codeText);
+        const out = pyodide.runPython("sys.stdout.getvalue()");
+        const err = pyodide.runPython("sys.stderr.getvalue()");
+        consoleEl.textContent = (out + (err ? `\n[Xəta]\n${err}` : "")).trim() || "(Çıxış yoxdur)";
+      } catch (e) {
+        consoleEl.textContent = String(e);
       }
     });
 
-    function subscribeToStudents(code) {
-      if (unsubscribeStudents) unsubscribeStudents();
-      const studentsCol = collection(db, 'artifacts', appId, 'public', 'data', 'room_students');
-      unsubscribeStudents = onSnapshot(
-        studentsCol,
-        (snapshot) => {
-          const students = [];
-          snapshot.forEach((docSnap) => {
-            const data = docSnap.data();
-            if (data.roomCode === code) {
-              students.push({ id: docSnap.id, ...data });
-            }
-          });
-          students.sort((a, b) => (a.name || '').localeCompare(b.name || ''));
-
-          teacherStudentCountEl.textContent = students.length;
-          teacherStudentCountBadgeEl.textContent = students.length;
-
-          if (students.length === 0) {
-            teacherStudentListEl.innerHTML =
-              '<div class="text-xs text-gray-500 text-center py-6 px-3">Hələ heç bir şagird qoşulmayıb. Otaq kodunu şagirdlərlə paylaşın.</div>';
-            return;
-          }
-
-          teacherStudentListEl.innerHTML = '';
-          students.forEach((st) => {
-            const btn = document.createElement('button');
-            const isActive = st.id === selectedStudentId;
-            btn.className = `w-full text-left px-3 py-2.5 rounded-xl flex items-center gap-2.5 transition ${
-              isActive
-                ? 'bg-ide-accent/20 border border-ide-accent/50 text-ide-bright'
-                : 'hover:bg-ide-panel border border-transparent text-ide-text hover:text-ide-bright'
-            }`;
-            btn.innerHTML = `
-              <span class="w-2.5 h-2.5 rounded-full ${isActive ? 'bg-ide-accent' : 'bg-ide-green'} shrink-0"></span>
-              <span class="text-sm font-medium truncate">${st.name}</span>
-            `;
-            btn.addEventListener('click', () => selectStudent(st.id, st.name));
-            teacherStudentListEl.appendChild(btn);
-          });
-        },
-        (err) => console.error('Şagird siyahısı xətası:', err)
-      );
-    }
-
-    function selectStudent(id, name) {
-      selectedStudentId = id;
-      teacherSelectedNameEl.textContent = name;
-      teacherEmptyState.classList.add('hidden');
-      teacherEditorArea.classList.remove('hidden');
-      teacherEditorArea.classList.add('flex');
-
-      if (unsubscribeSelectedStudent) unsubscribeSelectedStudent();
-      const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'room_students', id);
-      unsubscribeSelectedStudent = onSnapshot(
-        docRef,
-        (snap) => {
-          if (!snap.exists()) return;
-          const data = snap.data();
-          // Don't overwrite if teacher is actively focused and typing
-          if (document.activeElement !== teacherCodeEditor) {
-            teacherCodeEditor.value = data.code || '';
-            updateLineNumbers(teacherCodeEditor, teacherLineNumbers);
-          }
-          if (typeof data.lastOutput === 'string' && !teacherConsole.textContent) {
-            teacherConsole.textContent = data.lastOutput;
-          }
-        },
-        (err) => console.error(err)
-      );
-    }
-
-    document.getElementById('btn-copy-room').addEventListener('click', () => {
-      if (roomCode) copyText(roomCode);
+    document.getElementById("clearConsoleBtn").addEventListener("click", () => {
+      document.getElementById("studentConsole").textContent = "";
     });
 
-    document.getElementById('btn-teacher-save').addEventListener('click', async () => {
-      if (!selectedStudentId) return;
-      try {
-        await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'room_students', selectedStudentId), {
-          code: teacherCodeEditor.value,
-          updatedBy: 'teacher',
-          updatedAt: Date.now(),
-        });
-        showToast('Dəyişikliklər şagirdə göndərildi', 'success');
-      } catch (err) {
-        console.error(err);
-        showToast('Göndərmək alınmadı.', 'error');
-      }
-    });
-
-    document.getElementById('btn-teacher-run').addEventListener('click', () => {
-      runPythonCode(teacherCodeEditor.value, teacherConsole, null);
-    });
-
-    document.getElementById('btn-teacher-clear').addEventListener('click', () => {
-      teacherConsole.textContent = '';
-    });
-
-    document.getElementById('btn-teacher-logout').addEventListener('click', () => {
-      if (unsubscribeStudents) unsubscribeStudents();
-      if (unsubscribeSelectedStudent) unsubscribeSelectedStudent();
-      role = null;
-      roomCode = null;
-      selectedStudentId = null;
-      teacherEmptyState.classList.remove('hidden');
-      teacherEditorArea.classList.add('hidden');
-      showView('entry');
-    });
-
-    // =========================================================================
-    // STUDENT FLOW
-    // =========================================================================
-    const studentCodeEditor = document.getElementById('student-code-editor');
-    const studentLineNumbers = document.getElementById('student-line-numbers');
-    const studentConsole = document.getElementById('student-console');
-    const studentRunStatus = document.getElementById('student-run-status');
-    const joinError = document.getElementById('join-error');
-    const inputRoomCode = document.getElementById('input-room-code');
-    const inputStudentName = document.getElementById('input-student-name');
-
-    document.getElementById('btn-open-join').addEventListener('click', () => {
-      joinError.classList.add('hidden');
-      joinModal.classList.remove('hidden');
-      joinModal.classList.add('flex');
-      setTimeout(() => inputRoomCode.focus(), 50);
-    });
-
-    document.getElementById('close-join-modal').addEventListener('click', () => {
-      joinModal.classList.add('hidden');
-      joinModal.classList.remove('flex');
-    });
-
-    inputRoomCode.addEventListener('input', () => {
-      inputRoomCode.value = inputRoomCode.value.toUpperCase().replace(/[^A-Z0-9]/g, '');
-    });
-
-    document.getElementById('join-form').addEventListener('submit', async (e) => {
-      e.preventDefault();
-      joinError.classList.add('hidden');
-
-      const code = inputRoomCode.value.trim().toUpperCase();
-      const name = inputStudentName.value.trim();
-
-      if (code.length !== 6) {
-        joinError.textContent = 'Otaq kodu 6 simvoldan ibarət olmalıdır.';
-        joinError.classList.remove('hidden');
-        return;
-      }
-      if (!name) {
-        joinError.textContent = 'Zəhmət olmasa adınızı daxil edin.';
-        joinError.classList.remove('hidden');
-        return;
-      }
-      if (!firebaseReady || !currentUser) {
-        joinError.textContent = 'Serverlə əlaqə hazırlanır, yenidən cəhd edin.';
-        joinError.classList.remove('hidden');
-        return;
-      }
-
-      try {
-        const roomSnap = await getDoc(doc(db, 'artifacts', appId, 'public', 'data', 'rooms', code));
-        if (!roomSnap.exists()) {
-          joinError.textContent = 'Bu kodla otaq tapılmadı. Kodu yoxlayın.';
-          joinError.classList.remove('hidden');
-          return;
-        }
-
-        roomCode = code;
-        studentName = name;
-        studentId = `${code}_${currentUser.uid}`;
-        role = 'student';
-
-        await setDoc(doc(db, 'artifacts', appId, 'public', 'data', 'room_students', studentId), {
-          roomCode: code,
-          name: name,
-          code: studentCodeEditor.value,
-          lastOutput: '',
-          updatedBy: 'student',
-          updatedAt: Date.now(),
-        });
-
-        document.getElementById('student-display-name').textContent = name;
-        document.getElementById('student-room-code').textContent = code;
-        joinModal.classList.add('hidden');
-        joinModal.classList.remove('flex');
-        showView('student');
-        subscribeStudentSelf(studentId);
-        showToast('Otağa uğurla qoşuldunuz!', 'success');
-      } catch (err) {
-        console.error(err);
-        joinError.textContent = 'Otağa qoşulmaq mümkün olmadı.';
-        joinError.classList.remove('hidden');
-      }
-    });
-
-    function subscribeStudentSelf(id) {
-      if (unsubscribeStudentSelf) unsubscribeStudentSelf();
-      const docRef = doc(db, 'artifacts', appId, 'public', 'data', 'room_students', id);
-      unsubscribeStudentSelf = onSnapshot(
-        docRef,
-        (snap) => {
-          if (!snap.exists()) return;
-          const data = snap.data();
-          if (data.updatedBy === 'teacher' && data.updatedAt && data.updatedAt > lastTeacherUpdatedAt) {
-            lastTeacherUpdatedAt = data.updatedAt;
-            studentCodeEditor.value = data.code || '';
-            updateLineNumbers(studentCodeEditor, studentLineNumbers);
-            showToast('Müəllim kodu yenilədi', 'info');
-          }
-        },
-        (err) => console.error(err)
-      );
-    }
-
-    studentCodeEditor.addEventListener('input', () => {
-      if (role !== 'student' || !studentId || !firebaseReady) return;
-      clearTimeout(studentSyncTimer);
-      studentSyncTimer = setTimeout(async () => {
-        try {
-          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'room_students', studentId), {
-            code: studentCodeEditor.value,
-            updatedBy: 'student',
-            updatedAt: Date.now(),
-          });
-        } catch (err) {
-          console.error('Kod sinxronizasiya xətası:', err);
-        }
-      }, 450);
-    });
-
-    document.getElementById('btn-student-run').addEventListener('click', async () => {
-      const out = await runPythonCode(studentCodeEditor.value, studentConsole, studentRunStatus);
-      if (role === 'student' && studentId && firebaseReady) {
-        try {
-          await updateDoc(doc(db, 'artifacts', appId, 'public', 'data', 'room_students', studentId), {
-            lastOutput: out,
-            updatedAt: Date.now(),
-          });
-        } catch (err) {
-          console.error(err);
-        }
-      }
-    });
-
-    document.getElementById('btn-student-clear').addEventListener('click', () => {
-      studentConsole.textContent = '';
-      studentRunStatus.textContent = 'Hazır';
-    });
-
-    document.getElementById('btn-student-logout').addEventListener('click', () => {
-      if (unsubscribeStudentSelf) unsubscribeStudentSelf();
-      role = null;
-      roomCode = null;
-      studentId = null;
-      showView('entry');
-    });
-
-    // Bind editor behaviors (Tab, line numbers, Ctrl+Enter)
-    bindEditorBehaviors(teacherCodeEditor, teacherLineNumbers, () => {
-      runPythonCode(teacherCodeEditor.value, teacherConsole, null);
-    });
-    bindEditorBehaviors(studentCodeEditor, studentLineNumbers, () => {
-      document.getElementById('btn-student-run').click();
-    });
-
-    // Start
-    initFirebase();
-    initPyodideEnv();
+    document.getElementById("teacherBackBtn").addEventListener("click", () => showView(homeView));
+    document.getElementById("studentBackBtn").addEventListener("click", () => showView(homeView));
   </script>
 </body>
 </html>
+```[cite: 5, 8]
+
+3. **Commit changes** bas, 1–2 dəqiqə gözlə və `[https://kamran9942.github.io/kodla/](https://kamran9942.github.io/kodla/)` səhifəsini `Ctrl + F5` ilə yenilə[cite: 3].
+
+Commit edəndən sonra **Otaq yarat** basanda nə baş verir?

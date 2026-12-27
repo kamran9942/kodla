@@ -329,9 +329,16 @@
       const codeText = document.getElementById("studentEditor").value;
       try {
         pyodide.runPython(`
-import sys, io
+import sys, io, builtins
+from js import prompt
 sys.stdout = io.StringIO()
 sys.stderr = io.StringIO()
+
+def _custom_input(msg=""):
+    res = prompt(str(msg))
+    return "" if res is None else str(res)
+
+builtins.input = _custom_input
 `);
         await pyodide.runPythonAsync(codeText);
         const out = pyodide.runPython("sys.stdout.getvalue()");

@@ -190,12 +190,19 @@
     const app = initializeApp(FIREBASE_CONFIG);
     const db = getDatabase(app);
 
+    const SESSION_KEY = "kodla_session_v1";
+
     let pyodide = null;
     let currentRoom = null;
     let currentStudentId = null;
     let selectedStudentId = null;
     let studentsCache = {};
     let isTeacherEditing = false;
+    let lastSyncedCode = "";
+    let teacherUnsub = null;
+    let studentUnsub = null;
+    let studentInputAttached = false;
+    let studentDebounceTimer = null;
 
     const pyStatus = document.getElementById("pyStatus");
     loadPyodide({ indexURL: "https://cdn.jsdelivr.net/pyodide/v0.26.4/full/" })
@@ -218,191 +225,60 @@
       view.classList.remove("hidden");
     }
 
+    function saveSession(session) {
+      sessionStorage.setItem(SESSION_KEY, JSON.stringify(session));
+    }
+
+    function clearSession() {
+      sessionStorage.removeItem(SESSION_KEY);
+    }
+
+    function cleanupListeners() {
+      if (teacherUnsub) {
+        teacherUnsub();
+        teacherUnsub = null;
+      }
+      if (studentUnsub) {
+        studentUnsub();
+        studentUnsub = null;
+      }
+      clearTimeout(studentDebounceTimer);
+      studentDebounceTimer = null;
+    }
+
     function makeCode() {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       return Array.from({ length: 6 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
     }
 
-    document.getElementById("createRoomBtn").addEventListener("click", async () => {
-      const code = makeCode();
+    async function enterTeacherRoom(code, showMissingAlert = false) {
+      const roomSnap = await get(ref(db, `rooms/${code}`));
+      if (!roomSnap.exists()) {
+        clearSession();
+        if (showMissingAlert) alert("Otaq tapılmadı.");
+        showView(homeView);
+        return;
+      }
+
+      cleanupListeners();
       currentRoom = code;
-      await set(ref(db, `rooms/${code}`), { createdAt: Date.now(), students: {} });
+      currentStudentId = null;
+      selectedStudentId = null;
+      studentsCache = {};
+      isTeacherEditing = false;
+
+      saveSession({ role: "teacher", room: code });
       document.getElementById("teacherRoomCode").textContent = code;
+      document.getElementById("selectedStudentTitle").textContent = "Şagird seçilməyib";
+      document.getElementById("teacherEditor").value = "";
       showView(teacherView);
 
-      onValue(ref(db, `rooms/${code}/students`), (snap) => {
+      teacherUnsub = onValue(ref(db, `rooms/${code}/students`), (snap) => {
         studentsCache = snap.val() || {};
         renderStudentList();
       });
-    });
-
-    function renderStudentList() {
-      const listEl = document.getElementById("studentList");
-      listEl.innerHTML = "";
-      const entries = Object.entries(studentsCache);
-      if (!entries.length) {
-        listEl.innerHTML = `<p style="color:var(--muted)">Hələ şagird qoşulmayıb.</p>`;
-        return;
-      }
-      entries.forEach(([id, data]) => {
-        const div = document.createElement("div");
-        div.className = "student-item" + (id === selectedStudentId ? " active" : "");
-        div.textContent = data.name || id;
-        div.onclick = () => {
-          selectedStudentId = id;
-          isTeacherEditing = false;
-          document.getElementById("selectedStudentTitle").textContent = data.name || id;
-          document.getElementById("teacherEditor").value = data.code || "";
-          renderStudentList();
-        };
-        listEl.appendChild(div);
-      });
-
-      if (selectedStudentId && studentsCache[selectedStudentId] && !isTeacherEditing) {
-        document.getElementById("teacherEditor").value = studentsCache[selectedStudentId].code || "";
-      }
     }
 
-    document.getElementById("teacherEditor").addEventListener("input", () => {
-      isTeacherEditing = true;
-    });
-
-    document.getElementById("saveTeacherCodeBtn").addEventListener("click", async () => {
-      if (!currentRoom || !selectedStudentId) return;
-      const newCode = document.getElementById("teacherEditor").value;
-      await update(ref(db, `rooms/${currentRoom}/students/${selectedStudentId}`), {
-        code: newCode,
-        updatedBy: "teacher",
-        updatedAt: Date.now()
-      });
-      isTeacherEditing = false;
-    });
-
-    document.getElementById("joinRoomBtn").addEventListener("click", async () => {
-      const code = document.getElementById("joinCodeInput").value.trim().toUpperCase();
-      const name = document.getElementById("joinNameInput").value.trim();
-      if (!code || !name) return alert("Otaq kodunu və adınızı yazın.");
-
-      const roomSnap = await get(ref(db, `rooms/${code}`));
-      if (!roomSnap.exists()) {
-        return alert("Səhv otaq kodu");
-      }
-
-      currentRoom = code;
-      currentStudentId = `${name.toLowerCase().replace(/[^a-z0-9əüöğıçş]+/gi, "_")}_${Date.now().toString().slice(-4)}`;
-      const defaultCode = `print("Salam, ${name}!")`;
-
-      await set(ref(db, `rooms/${code}/students/${currentStudentId}`), {
-        name,
-        code: defaultCode,
-        updatedBy: "student",
-        updatedAt: Date.now()
-      });
-
-      document.getElementById("studentRoomCode").textContent = code;
-      document.getElementById("studentNameBadge").textContent = `Şagird: ${name}`;
-      document.getElementById("studentEditor").value = defaultCode;
-      showView(studentView);
-
-      let lastSyncedCode = defaultCode;
-      onValue(ref(db, `rooms/${code}/students/${currentStudentId}`), (snap) => {
-        const data = snap.val();
-        if (!data) return;
-        if (data.updatedBy === "teacher" && data.code !== lastSyncedCode) {
-          lastSyncedCode = data.code;
-          document.getElementById("studentEditor").value = data.code;
-        }
-      });
-
-      let debounceTimer = null;
-      document.getElementById("studentEditor").addEventListener("input", (e) => {
-        const codeText = e.target.value;
-        clearTimeout(debounceTimer);
-        debounceTimer = setTimeout(() => {
-          lastSyncedCode = codeText;
-          update(ref(db, `rooms/${code}/students/${currentStudentId}`), {
-            code: codeText,
-            updatedBy: "student",
-            updatedAt: Date.now()
-          });
-        }, 250);
-      });
-    });
-
-    async function runPythonToConsole(codeText, consoleEl) {
-      if (!pyodide) {
-        consoleEl.textContent = "Python hələ yüklənir, bir az gözləyin...";
-        return;
-      }
-      try {
-        pyodide.runPython(`
-import sys, io, builtins
-from js import prompt
-sys.stdout = io.StringIO()
-sys.stderr = io.StringIO()
-
-def _custom_input(msg=""):
-    res = prompt(str(msg))
-    return "" if res is None else str(res)
-
-builtins.input = _custom_input
-`);
-        await pyodide.runPythonAsync(codeText);
-        const out = pyodide.runPython("sys.stdout.getvalue()");
-        const err = pyodide.runPython("sys.stderr.getvalue()");
-        consoleEl.textContent = (out + (err ? `\n[Xəta]\n${err}` : "")).trim() || "(Çıxış yoxdur)";
-      } catch (e) {
-        consoleEl.textContent = String(e);
-      }
-    }
-
-    document.getElementById("runCodeBtn").addEventListener("click", () => {
-      runPythonToConsole(
-        document.getElementById("studentEditor").value,
-        document.getElementById("studentConsole")
-      );
-    });
-
-    document.getElementById("clearConsoleBtn").addEventListener("click", () => {
-      document.getElementById("studentConsole").textContent = "";
-    });
-
-    document.getElementById("teacherRunBtn").addEventListener("click", () => {
-      runPythonToConsole(
-        document.getElementById("teacherEditor").value,
-        document.getElementById("teacherConsole")
-      );
-    });
-
-    document.getElementById("teacherClearConsoleBtn").addEventListener("click", () => {
-      document.getElementById("teacherConsole").textContent = "";
-    });
-
-    document.getElementById("teacherBackBtn").addEventListener("click", () => showView(homeView));
-    document.getElementById("studentBackBtn").addEventListener("click", () => showView(homeView));
-
-    function attachPythonAutoIndent(textarea) {
-      textarea.addEventListener("keydown", (e) => {
-        if (e.key === "Tab") {
-          e.preventDefault();
-          const s = textarea.selectionStart;
-          textarea.value = textarea.value.slice(0, s) + "    " + textarea.value.slice(textarea.selectionEnd);
-          textarea.selectionStart = textarea.selectionEnd = s + 4;
-          textarea.dispatchEvent(new Event("input"));
-        } else if (e.key === "Enter") {
-          e.preventDefault();
-          const s = textarea.selectionStart;
-          const line = textarea.value.slice(textarea.value.lastIndexOf("\n", s - 1) + 1, s);
-          const indent = (line.match(/^[ \t]*/) || [""])[0] + (/:\s*$/.test(line) ? "    " : "");
-          textarea.value = textarea.value.slice(0, s) + "\n" + indent + textarea.value.slice(textarea.selectionEnd);
-          textarea.selectionStart = textarea.selectionEnd = s + 1 + indent.length;
-          textarea.dispatchEvent(new Event("input"));
-        }
-      });
-    }
-
-    attachPythonAutoIndent(document.getElementById("studentEditor"));
-    attachPythonAutoIndent(document.getElementById("teacherEditor"));
-  </script>
-</body>
-</html>
+    document.getElementById("createRoomBtn").addEventListener("click", async () => {
+      const code = makeCode();
+      await set(ref(db,

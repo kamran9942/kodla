@@ -357,11 +357,30 @@ builtins.input = _custom_input
 
     document.getElementById("teacherBackBtn").addEventListener("click", () => showView(homeView));
     document.getElementById("studentBackBtn").addEventListener("click", () => showView(homeView));
+    function attachPythonAutoIndent(textarea) {
+  textarea.addEventListener("keydown", (e) => {
+    if (e.key === "Tab") {
+      e.preventDefault();
+      const s = textarea.selectionStart;
+      textarea.value = textarea.value.slice(0, s) + "    " + textarea.value.slice(textarea.selectionEnd);
+      textarea.selectionStart = textarea.selectionEnd = s + 4;
+      textarea.dispatchEvent(new Event("input"));
+    } else if (e.key === "Enter") {
+      e.preventDefault();
+      const s = textarea.selectionStart;
+      const line = textarea.value.slice(textarea.value.lastIndexOf("\n", s - 1) + 1, s);
+      const indent = (line.match(/^[ \t]*/) || [""])[0] + (/:\s*$/.test(line) ? "    " : "");
+      textarea.value = textarea.value.slice(0, s) + "\n" + indent + textarea.value.slice(textarea.selectionEnd);
+      textarea.selectionStart = textarea.selectionEnd = s + 1 + indent.length;
+      textarea.dispatchEvent(new Event("input"));
+    }
+  });
+}
+
+attachPythonAutoIndent(document.getElementById("studentEditor"));
+attachPythonAutoIndent(document.getElementById("teacherEditor"));
   </script>
 </body>
 </html>
-```[cite: 5, 8]
 
-3. **Commit changes** bas, 1–2 dəqiqə gözlə və `[https://kamran9942.github.io/kodla/](https://kamran9942.github.io/kodla/)` səhifəsini `Ctrl + F5` ilə yenilə[cite: 3].
 
-Commit edəndən sonra **Otaq yarat** basanda nə baş verir?
